@@ -6,9 +6,9 @@ let personaje={
     velocidadY: 0,
     
     rapidez:4,
-    margenX:130,
-    margenYArriba:140,
-    margenYAbajo:110,
+    margenX:50,
+    margenYArriba:300,
+    margenYAbajo:55,
 
 }
 
@@ -20,6 +20,7 @@ function iniciarPersonaje(){
 function dibujarPersonaje(px,py){
     push();
     translate(personaje.x,personaje.y);
+    scale(0.5);
  // 1. ALAS DE MARIPOSA (Ovalos Monarca)
   fill('black');
   ellipse(px-50, py, 120, 60); // Ala izquierda arriba
