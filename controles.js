@@ -19,7 +19,6 @@ function moverPersonaje() {
 function recogerObjetos() {
     const MAX_MOCHILA = 5;
     let radioAgarre = 55;
-
     if (mochila.length >= MAX_MOCHILA) {
         return;
     }
