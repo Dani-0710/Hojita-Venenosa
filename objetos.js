@@ -1,4 +1,6 @@
 let imgReliquias = {}
+let objetos = [];
+let imgs = imgReliquias;
 
 async function cargarReliquias() {
 
@@ -72,8 +74,9 @@ async function cargarReliquias() {
             loadImage ('assets/Espejo10.png'),
 
          ])
-        
+
     }
+    imgs = imgReliquias;
 }
 
 function crearReliquias(tipo, cantidad) {
@@ -89,15 +92,22 @@ for (let i = 0; i < cantidad; i++) {
 } 
 }
 
-function nuevaNoche(cantidad){
-    let reliquias = objetos.filter(o => o.tipo === 'reliquia'); 
-    for (let r of reliquias) r.activa = false; 
-    shuffle(reliquias, true); 
-    for (let i = 0; i < cantidad; i++) { reliquias[i].activa = true; 
-        reliquias[i].x = random(width - 40); 
-        reliquias[i].y = random(height / 2, height - 40); 
+function nuevaNoche(cantidad) {
+    for (let o of objetos) {
+        o.activa = false;
+    }
+    
+    let disponibles = [...objetos];
+    shuffle(disponibles, true); 
+
+    let total = Math.min(cantidad, disponibles.length);
+    for (let i = 0; i < cantidad; i++) { 
+         disponibles[i].activa = true;
+         disponibles[i].x = random(width - 40);
+         disponibles[i].y = random(height / 2, height - 40); 
     } 
 } 
+
         // Solo dibuja las que están activas 
         function dibujarObjetos() { 
             for (let o of objetos) { 
@@ -106,3 +116,93 @@ function nuevaNoche(cantidad){
                 } 
             } 
         }
+        function idReliquia(obj) {
+            if (!obj) return "";
+            let tipo = obj.tipo || obj.nombre || "";
+            let num = obj.num ?? obj.numero ?? obj.indice ?? obj.index ?? "";
+            let imgSrc = obj.img?.src || obj.imagen?.src || "";
+            return `${tipo}-${num}-${imgSrc}`;
+        }
+        function elegirReliquiaGuardia(candidatos) {
+  let base = Array.isArray(candidatos) && candidatos.length > 0 ? candidatos : objetos;
+  if (!Array.isArray(base) || base.length === 0) return null;
+
+  let disponibles = base.filter(o => {
+    let id = idReliquia(o);
+    return id !== "" && !pedidasAnteriormente.includes(id);
+  });
+
+  if (disponibles.length === 0) {
+    return null;
+  }
+
+  let elegida = random(disponibles);
+  pedidasAnteriormente.push(idReliquia(elegida));
+  return elegida;
+}
+    function dibujarReliquiaPedida() {
+        if (!reliquiaPedida) return;
+
+        let imgReliquia =
+         reliquiaPedida.img || 
+         reliquiaPedida.imagen || 
+         reliquiaPedida.sprite;
+        
+         if(!imgReliquia) return;
+
+        push();
+        imageMode(CENTER);
+        let x = width * 0.50;
+        let y = height * 0.50;
+        image(imgReliquia, x, y, 80, 100);
+        pop();
+    }
+   function dibujarMochilaDia() {
+  if (!Array.isArray(mochila) || mochila.length === 0) return;
+
+  push();
+  imageMode(CENTER);
+
+  let tam = 65;
+  let x = width - 90; 
+  let inicioY = 120;
+  let separacionY = 85;
+
+  for (let i = 0; i < mochila.length; i++) {
+    let item = mochila[i];
+    let imgItem = item.img || item.imagen || item.sprite;
+    let y = inicioY + i * separacionY;
+
+    // Guardamos las coordenadas donde se dibujó para detectar el clic después
+    item._uiX = x;
+    item._uiY = y;
+    item._uiTam = tam;
+
+    if (imgItem) {
+      image(imgItem, x, y, tam, tam);
+    }
+  }
+
+  pop();
+}
+
+function intentarEntregarReliquia(mx, my) {
+  if (!Array.isArray(mochila) || mochila.length === 0) return;
+  if (!reliquiaPedida) return;
+
+  let radioClic = 40;
+
+  for (let item of mochila) {
+    if (typeof item._uiX === "number" && typeof item._uiY === "number") {
+      let d = dist(mx, my, item._uiX, item._uiY);
+      if (d <= radioClic) {
+        if (idReliquia(item) === idReliquia(reliquiaPedida)) {
+          entregaCorrecta = true;
+        } else {
+          console.log("Esa reliquia no es la que pidió el guardia.");
+        }
+        break;
+      }
+    }
+  }
+}
