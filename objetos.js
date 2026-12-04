@@ -1,5 +1,9 @@
 let imgReliquias = {}
 let objetos = [];
+if (typeof pedidosAnteriormente === "undefined") {
+  var pedidosAnteriormente = [];
+}
+let siguienteUid = 1;
 let imgs = imgReliquias;
 
 async function cargarReliquias() {
@@ -80,33 +84,36 @@ async function cargarReliquias() {
 }
 
 function crearReliquias(tipo, cantidad) {
-for (let i = 0; i < cantidad; i++) { 
-    objetos.push({ 
-        tipo: tipo, 
-        x: random(width - 40), 
-        // solo el pasto 
-        y: random(height / 2, height - 40), 
-        img: random(imgs[tipo]), 
-        activa: true 
-    }); 
-} 
+  for (let i = 0; i < cantidad; i++) {
+    objetos.push({
+      uid: siguienteUid++,
+      tipo: tipo,
+      num: i + 1,
+      x: random(width - 40),
+      y: random(height / 2, height - 40),
+      img: random(imgs[tipo]),
+      activa: true
+    });
+  }
 }
 
 function nuevaNoche(cantidad) {
-    for (let o of objetos) {
-        o.activa = false;
-    }
-    
-    let disponibles = [...objetos];
-    shuffle(disponibles, true); 
+  reliquiasNoche = [];
+  for (let o of objetos) {
+    o.activa = false;
+  }
 
-    let total = Math.min(cantidad, disponibles.length);
-    for (let i = 0; i < cantidad; i++) { 
-         disponibles[i].activa = true;
-         disponibles[i].x = random(width - 40);
-         disponibles[i].y = random(height / 2, height - 40); 
-    } 
-} 
+  let disponibles = [...objetos];
+  shuffle(disponibles, true);
+
+  let total = Math.min(cantidad, disponibles.length);
+  for (let i = 0; i < total; i++) {
+    disponibles[i].activa = true;
+    disponibles[i].x = random(width - 40);
+    disponibles[i].y = random(height / 2, height - 40);
+    reliquiasNoche.push(disponibles[i]);
+  }
+}
 
         // Solo dibuja las que están activas 
         function dibujarObjetos() { 
@@ -117,27 +124,31 @@ function nuevaNoche(cantidad) {
             } 
         }
         function idReliquia(obj) {
-            if (!obj) return "";
-            let tipo = obj.tipo || obj.nombre || "";
-            let num = obj.num ?? obj.numero ?? obj.indice ?? obj.index ?? "";
-            let imgSrc = obj.img?.src || obj.imagen?.src || "";
-            return `${tipo}-${num}-${imgSrc}`;
-        }
-        function elegirReliquiaGuardia(candidatos) {
-  let base = Array.isArray(candidatos) && candidatos.length > 0 ? candidatos : objetos;
-  if (!Array.isArray(base) || base.length === 0) return null;
+  if (!obj) return "";
+  if (obj.uid !== undefined && obj.uid !== null) return String(obj.uid);
+  let tipo = obj.tipo || obj.nombre || "";
+  let num = obj.num ?? obj.numero ?? obj.indice ?? obj.index ?? "";
+  return `${tipo}-${num}`;
+}
+function elegirReliquiaGuardia(candidatos) {
+  if (!Array.isArray(candidatos) || candidatos.length === 0) return null;
 
-  let disponibles = base.filter(o => {
+  let disponibles = candidatos.filter(o => {
     let id = idReliquia(o);
-    return id !== "" && !pedidasAnteriormente.includes(id);
+    return id !== "" && !pedidosAnteriormente.includes(id);
   });
 
+  // Si las 8 de esta noche ya habían sido pedidas en noches anteriores,
+  // toma una de las 8 de esta noche para cumplir sí o sí con "una de las 8 de la noche"
   if (disponibles.length === 0) {
-    return null;
+    disponibles = [...candidatos];
   }
 
   let elegida = random(disponibles);
-  pedidasAnteriormente.push(idReliquia(elegida));
+  let idElegida = idReliquia(elegida);
+  if (!pedidosAnteriormente.includes(idElegida)) {
+    pedidosAnteriormente.push(idElegida);
+  }
   return elegida;
 }
     function dibujarReliquiaPedida() {
@@ -174,9 +185,9 @@ function nuevaNoche(cantidad) {
     let y = inicioY + i * separacionY;
 
     // Guardamos las coordenadas donde se dibujó para detectar el clic después
-    item._uiX = x;
-    item._uiY = y;
-    item._uiTam = tam;
+    item.uiX = x;
+    item.uiY = y;
+    item.uiTam = tam;
 
     if (imgItem) {
       image(imgItem, x, y, tam, tam);
@@ -193,13 +204,15 @@ function intentarEntregarReliquia(mx, my) {
   let radioClic = 40;
 
   for (let item of mochila) {
-    if (typeof item._uiX === "number" && typeof item._uiY === "number") {
-      let d = dist(mx, my, item._uiX, item._uiY);
+    if (typeof item.uiX === "number" && typeof item.uiY === "number") {
+      let d = dist(mx, my, item.uiX, item.uiY);
       if (d <= radioClic) {
         if (idReliquia(item) === idReliquia(reliquiaPedida)) {
           entregaCorrecta = true;
+          tiempoEntrega = millis();
         } else {
-          console.log("Esa reliquia no es la que pidió el guardia.");
+          // Si le dio clic a otra reliquia que no pidió el guardia, pasa a GAME OVER
+          juegoTerminado = true;
         }
         break;
       }
